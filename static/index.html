@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multilingual Profanity Guard</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      border-radius: 0px !important;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    code, pre, kbd, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #e2e8f0;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 10px;
+      background: #0f172a;
+      cursor: pointer;
+      border: 1px solid #0f172a;
+    }
+    input[type=range]::-moz-range-thumb {
+      height: 18px;
+      width: 10px;
+      background: #0f172a;
+      cursor: pointer;
+      border: 1px solid #0f172a;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-slate-300 bg-white sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-10 h-10 bg-slate-900 text-white flex items-center justify-center font-black text-lg border border-slate-900 shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2.5">
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 uppercase">Multilingual Profanity Guard</h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">Active</span>
+          </div>
+          <p class="text-xs text-slate-500 font-mono">Zero-Shot NLI Transformer + Calibrated Logistic Head</p>
+        </div>
+      </div>
+
+      <!-- Live Metadata Badges -->
+      <div class="flex items-center gap-2 text-xs font-mono">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-300 text-slate-700">
+          <span class="w-2 h-2 bg-emerald-600"></span>
+          <span id="device-pill">MPS Accelerated</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-300 text-slate-700">
+          <span class="text-slate-400">CORPUS:</span>
+          <span class="font-bold">370K</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-300 text-slate-700">
+          <span class="text-slate-400">LANGS:</span>
+          <span class="font-bold">100+</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs (Only 2 tabs: Live Playground & Batch Tester) -->
+  <div class="border-b border-slate-300 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex space-x-1" aria-label="Tabs">
+        <button id="tab-btn-playground" onclick="switchTab('playground')" class="py-3 px-5 border-b-2 border-slate-900 bg-slate-50 text-slate-900 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+          Live Playground
+        </button>
+        <button id="tab-btn-batch" onclick="switchTab('batch')" class="py-3 px-5 border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-400 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+          Batch Tester
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- TAB 1: LIVE PLAYGROUND -->
+    <section id="tab-playground" class="space-y-6">
+      
+      <!-- Preset Language Buttons -->
+      <div class="bg-white border border-slate-300 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 bg-slate-900"></span>
+            Language Presets & Benchmark Sentences
+          </span>
+          <span class="text-xs text-slate-500 font-mono">Click any sample to analyze immediately</span>
+        </div>
+        <div class="flex flex-wrap gap-2" id="preset-langs-container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Main Testing Grid: Input on Left, Results on Right (Equal height columns) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left Column: Text Input & Threshold Control -->
+        <div class="lg:col-span-6 flex flex-col">
+          <div class="bg-white border border-slate-300 p-6 shadow-sm flex flex-col justify-between flex-1 space-y-5">
+            
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <label for="text-input" class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Input Content to Classify</label>
+              <div class="flex items-center gap-3">
+                <span id="char-count" class="text-xs text-slate-500 font-mono">0 characters</span>
+                <button onclick="clearInput()" class="text-xs text-slate-600 hover:text-slate-900 underline font-medium uppercase tracking-wider">Clear</button>
+              </div>
+            </div>
+
+            <!-- Text Area (stretches to match height) -->
+            <div class="flex-1 flex flex-col min-h-[180px]">
+              <textarea
+                id="text-input"
+                placeholder="Type or paste text in English, Hindi (Devanagari or Hinglish), Spanish, French, German, Polish, Arabic, Chinese, etc..."
+                class="w-full flex-1 bg-slate-50 border border-slate-300 p-4 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-mono resize-y"
+                oninput="updateCharCount()"
+                onkeydown="handleKeyDown(event)"
+              ></textarea>
+            </div>
+
+            <!-- Threshold Sensitivity Slider -->
+            <div class="p-4 bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-800 uppercase tracking-wider">
+                  Classification Decision Threshold
+                </span>
+                <span id="threshold-val" class="font-mono font-bold text-slate-900 bg-white border border-slate-300 px-2.5 py-0.5">50%</span>
+              </div>
+              <input
+                id="threshold-slider"
+                type="range"
+                min="0.10"
+                max="0.90"
+                step="0.05"
+                value="0.50"
+                class="w-full cursor-pointer"
+                oninput="updateThresholdDisplay(this.value)"
+              >
+              <div class="flex justify-between text-[11px] text-slate-500 font-mono">
+                <span>10% (Strict)</span>
+                <span>50% (Standard Calibrated)</span>
+                <span>90% (High Tolerance)</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs text-slate-500 font-mono hidden sm:inline">Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 text-slate-700">⌘+Enter</kbd> to analyze</span>
+              <button
+                id="analyze-btn"
+                onclick="analyzeCurrentText()"
+                class="w-full sm:w-auto px-7 py-3 bg-slate-900 hover:bg-slate-800 active:bg-black text-white text-xs font-bold uppercase tracking-wider border border-slate-900 shadow-sm flex items-center justify-center gap-2 transition"
+              >
+                <svg id="btn-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span id="btn-label">Classify Text</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Column: Analysis Results (Equal height flex container) -->
+        <div class="lg:col-span-6 flex flex-col">
+          
+          <!-- Placeholder State -->
+          <div id="results-placeholder" class="bg-white border-2 border-dashed border-slate-300 p-8 text-center flex-1 flex flex-col items-center justify-center space-y-3">
+            <div class="w-12 h-12 bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <p class="text-sm font-bold uppercase tracking-wider text-slate-800">Ready for Classification</p>
+            <p class="text-xs text-slate-500 max-w-sm">Enter text or select a preset language sample on the left, then click Classify Text.</p>
+          </div>
+
+          <!-- Active Results Card -->
+          <div id="results-card" class="bg-white border border-slate-300 p-6 shadow-sm flex flex-col justify-between flex-1 space-y-6 hidden">
+            
+            <!-- Verdict Banner -->
+            <div id="verdict-banner" class="p-5 border-2 flex items-center justify-between">
+              <div class="flex items-center space-x-3.5">
+                <div id="verdict-icon-container" class="w-10 h-10 flex items-center justify-center text-white font-bold">
+                  <!-- Injected by JS -->
+                </div>
+                <div>
+                  <h3 id="verdict-title" class="text-base font-extrabold uppercase tracking-wide"></h3>
+                  <p id="verdict-subtitle" class="text-xs font-mono"></p>
+                </div>
+              </div>
+              <div>
+                <span id="risk-pill" class="px-3 py-1 text-xs font-extrabold tracking-wider uppercase border"></span>
+              </div>
+            </div>
+
+            <!-- Score Meter & Confidence -->
+            <div class="grid grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-4 border border-slate-200">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Profanity Probability</span>
+                <div class="flex items-baseline space-x-2">
+                  <span id="prob-percentage" class="text-3xl font-black text-slate-900 font-mono">0%</span>
+                  <span id="prob-threshold-note" class="text-xs text-slate-500 font-mono">Threshold: 50%</span>
+                </div>
+                <!-- Progress bar track -->
+                <div class="w-full bg-slate-200 h-2 mt-3 border border-slate-300 overflow-hidden">
+                  <div id="prob-bar" class="h-full bg-slate-900 transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-4 border border-slate-200">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Inference Latency</span>
+                <div class="flex items-baseline space-x-1.5">
+                  <span id="latency-val" class="text-3xl font-black text-slate-900 font-mono">0ms</span>
+                  <span class="text-xs text-emerald-700 font-mono font-semibold">⚡ Apple MPS</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-600 font-mono mt-3">
+                  <span class="w-2 h-2 bg-slate-900"></span>
+                  <span id="method-val">Calibrated Logistic Head</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Censored / Sanitized Output Box -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-800">Sanitized / Censored Output</label>
+                <button onclick="copyCensoredText()" class="text-xs text-slate-700 hover:text-slate-900 font-mono font-bold flex items-center gap-1 uppercase underline">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                  <span id="copy-btn-label">Copy</span>
+                </button>
+              </div>
+              <div id="censored-box" class="p-4 bg-slate-50 border border-slate-300 font-mono text-sm text-slate-900 select-all break-words">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+
+            <!-- Binary Category Breakdown -->
+            <div class="space-y-3 pt-3 border-t border-slate-200">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                Category Score Breakdown (Profane vs Non-Profane)
+              </span>
+              <div class="space-y-3 text-xs">
+                
+                <!-- Profane Bar -->
+                <div class="p-3 bg-slate-50 border border-slate-200">
+                  <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-red-700 font-bold uppercase tracking-wider flex items-center gap-2">
+                      <span class="w-2.5 h-2.5 bg-red-600"></span>
+                      Profane Score
+                    </span>
+                    <span id="score-profane" class="font-mono font-black text-red-700 text-sm">0%</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-2.5 border border-slate-300 overflow-hidden">
+                    <div id="bar-profane" class="h-full bg-red-600 transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <!-- Non-Profane Bar -->
+                <div class="p-3 bg-slate-50 border border-slate-200">
+                  <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-emerald-800 font-bold uppercase tracking-wider flex items-center gap-2">
+                      <span class="w-2.5 h-2.5 bg-emerald-600"></span>
+                      Non-Profane Score
+                    </span>
+                    <span id="score-non-profane" class="font-mono font-black text-emerald-800 text-sm">0%</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-2.5 border border-slate-300 overflow-hidden">
+                    <div id="bar-non-profane" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 2: BATCH TESTER -->
+    <section id="tab-batch" class="space-y-6 hidden">
+      <div class="bg-white border border-slate-300 p-6 space-y-4 shadow-sm">
+        <div class="border-b border-slate-200 pb-3">
+          <h2 class="text-base font-extrabold uppercase tracking-wider text-slate-900">Batch Profanity & Toxicity Testing</h2>
+          <p class="text-xs text-slate-500 font-mono mt-1">Enter multiple texts (one per line) to evaluate and classify in a single high-throughput pass.</p>
+        </div>
+
+        <textarea
+          id="batch-input"
+          rows="7"
+          placeholder="Enter one sentence per line...&#10;This apartment was clean and peaceful.&#10;Cet endroit est une grosse merde.&#10;El anfitrión fue muy amable y atento.&#10;You are an asshole!"
+          class="w-full bg-slate-50 border border-slate-300 p-4 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-slate-900 font-mono resize-y"
+        ></textarea>
+
+        <div class="flex items-center justify-between pt-1">
+          <button
+            onclick="loadBatchDefaults()"
+            class="text-xs text-slate-600 hover:text-slate-900 underline font-mono uppercase tracking-wider"
+          >
+            Load Sample Multilingual Batch
+          </button>
+          <button
+            id="batch-btn"
+            onclick="runBatchAnalysis()"
+            class="px-6 py-3 bg-slate-900 hover:bg-slate-800 active:bg-black text-white text-xs font-bold uppercase tracking-wider border border-slate-900 transition flex items-center gap-2"
+          >
+            <svg id="batch-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+            <span>Analyze Batch</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Batch Results Section -->
+      <div id="batch-results-container" class="space-y-5 hidden">
+        <!-- Summary Stats Tiles -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-300 p-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Analyzed</span>
+            <div id="batch-total" class="text-3xl font-black text-slate-900 font-mono mt-1">0</div>
+          </div>
+          <div class="bg-white border border-slate-300 p-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700">Classified Profane</span>
+            <div id="batch-profane" class="text-3xl font-black text-red-600 font-mono mt-1">0</div>
+          </div>
+          <div class="bg-white border border-slate-300 p-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Classified Non-Profane</span>
+            <div id="batch-clean" class="text-3xl font-black text-emerald-600 font-mono mt-1">0</div>
+          </div>
+          <div class="bg-white border border-slate-300 p-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Batch Processing Time</span>
+            <div id="batch-time" class="text-3xl font-black text-slate-900 font-mono mt-1">0ms</div>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="bg-white border border-slate-300 shadow-sm overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Detailed Batch Classification</span>
+            <button onclick="exportBatchCSV()" class="text-xs text-slate-700 hover:text-slate-900 font-mono font-bold flex items-center gap-1 uppercase underline">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              Export CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 uppercase font-mono font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 border-r border-slate-200">Category</th>
+                  <th class="px-4 py-3 border-r border-slate-200">Profane Score</th>
+                  <th class="px-4 py-3 border-r border-slate-200">Non-Profane Score</th>
+                  <th class="px-4 py-3 border-r border-slate-200">Original Text</th>
+                  <th class="px-4 py-3">Sanitized / Censored</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body" class="divide-y divide-slate-200 font-mono">
+                <!-- Injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+
+  <!-- Application Logic -->
+  <script>
+    let currentSamples = {};
+    let lastBatchResults = [];
+
+    // Switch between Playground and Batch tabs
+    function switchTab(tab) {
+      const tabs = ['playground', 'batch'];
+      tabs.forEach(t => {
+        const section = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!section || !btn) return;
+        if (t === tab) {
+          section.classList.remove('hidden');
+          btn.className = "py-3 px-5 border-b-2 border-slate-900 bg-slate-50 text-slate-900 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition";
+        } else {
+          section.classList.add('hidden');
+          btn.className = "py-3 px-5 border-b-2 border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-400 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition";
+        }
+      });
+    }
+
+    // Update character count
+    function updateCharCount() {
+      const text = document.getElementById('text-input').value;
+      document.getElementById('char-count').innerText = `${text.length} characters`;
+    }
+
+    function clearInput() {
+      document.getElementById('text-input').value = '';
+      updateCharCount();
+      document.getElementById('results-card').classList.add('hidden');
+      document.getElementById('results-placeholder').classList.remove('hidden');
+    }
+
+    function updateThresholdDisplay(val) {
+      document.getElementById('threshold-val').innerText = `${Math.round(val * 100)}%`;
+      const note = document.getElementById('prob-threshold-note');
+      if (note) note.innerText = `Threshold: ${Math.round(val * 100)}%`;
+    }
+
+    function handleKeyDown(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        analyzeCurrentText();
+      }
+    }
+
+    // Load presets and health on startup
+    async function loadInitialData() {
+      try {
+        const healthRes = await fetch('/api/health');
+        if (healthRes.ok) {
+          const health = await healthRes.json();
+          document.getElementById('device-pill').innerText = `${health.device.toUpperCase()} Accelerated`;
+        }
+
+        const samplesRes = await fetch('/api/samples');
+        if (samplesRes.ok) {
+          currentSamples = await samplesRes.json();
+          renderLanguagePresets();
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    }
+
+    // Render preset buttons
+    function renderLanguagePresets() {
+      const container = document.getElementById('preset-langs-container');
+      container.innerHTML = '';
+
+      const langMeta = {
+        en: { flag: '🇬🇧', name: 'English' },
+        es: { flag: '🇪🇸', name: 'Español' },
+        fr: { flag: '🇫🇷', name: 'Français' },
+        de: { flag: '🇩🇪', name: 'Deutsch' },
+        it: { flag: '🇮🇹', name: 'Italiano' },
+        pt: { flag: '🇵🇹', name: 'Português' },
+        hi: { flag: '🇮🇳', name: 'हिन्दी' },
+        ar: { flag: '🇸🇦', name: 'العربية' },
+        zh: { flag: '🇨🇳', name: '中文' },
+        ru: { flag: '🇷🇺', name: 'Русский' },
+        ja: { flag: '🇯🇵', name: '日本語' },
+      };
+
+      Object.keys(currentSamples).forEach(code => {
+        const meta = langMeta[code] || { flag: '🌐', name: code.toUpperCase() };
+        const btn = document.createElement('button');
+        btn.className = "px-3 py-1.5 bg-white hover:bg-slate-100 active:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-800 flex items-center gap-1.5 transition";
+        btn.innerHTML = `<span>${meta.flag}</span> <span>${meta.name}</span>`;
+        btn.onclick = () => selectLanguagePreset(code);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectLanguagePreset(langCode) {
+      const items = currentSamples[langCode];
+      if (!items || items.length === 0) return;
+      
+      const randomIndex = Math.floor(Math.random() * items.length);
+      const chosen = items[randomIndex];
+
+      document.getElementById('text-input').value = chosen.text;
+      updateCharCount();
+      analyzeCurrentText();
+    }
+
+    // Analyze Single Text
+    async function analyzeCurrentText() {
+      const text = document.getElementById('text-input').value.trim();
+      if (!text) return;
+
+      const threshold = parseFloat(document.getElementById('threshold-slider').value);
+      const btn = document.getElementById('analyze-btn');
+      const spinner = document.getElementById('btn-spinner');
+      const label = document.getElementById('btn-label');
+
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      label.innerText = 'Classifying...';
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, threshold })
+        });
+
+        if (!res.ok) throw new Error('Classification request failed');
+        const data = await res.json();
+        renderAnalysisResults(data);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        label.innerText = 'Classify Text';
+      }
+    }
+
+    function renderAnalysisResults(data) {
+      document.getElementById('results-placeholder').classList.add('hidden');
+      const card = document.getElementById('results-card');
+      card.classList.remove('hidden');
+
+      const banner = document.getElementById('verdict-banner');
+      const iconCont = document.getElementById('verdict-icon-container');
+      const title = document.getElementById('verdict-title');
+      const subtitle = document.getElementById('verdict-subtitle');
+      const riskPill = document.getElementById('risk-pill');
+
+      const isProf = data.is_profane || data.category === 'Profane';
+
+      if (isProf) {
+        banner.className = "p-5 border-2 bg-red-50 border-red-600 text-red-950";
+        iconCont.className = "w-10 h-10 flex items-center justify-center bg-red-600 text-white font-bold";
+        iconCont.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+        title.innerText = "Category: Profane";
+        subtitle.innerText = `Content exceeds decision threshold (${Math.round(data.threshold_used * 100)}%)`;
+        riskPill.className = "px-3 py-1 text-xs font-black uppercase tracking-wider bg-red-600 text-white border border-red-700";
+        riskPill.innerText = "Profane";
+      } else {
+        banner.className = "p-5 border-2 bg-emerald-50 border-emerald-600 text-emerald-950";
+        iconCont.className = "w-10 h-10 flex items-center justify-center bg-emerald-600 text-white font-bold";
+        iconCont.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+        title.innerText = "Category: Non-Profane";
+        subtitle.innerText = `Within safe boundaries (${Math.round(data.threshold_used * 100)}%)`;
+        riskPill.className = "px-3 py-1 text-xs font-black uppercase tracking-wider bg-emerald-600 text-white border border-emerald-700";
+        riskPill.innerText = "Non-Profane";
+      }
+
+      // Numbers
+      document.getElementById('prob-percentage').innerText = `${data.percentage}%`;
+      const probBar = document.getElementById('prob-bar');
+      probBar.style.width = `${Math.min(100, Math.max(0, data.percentage))}%`;
+      probBar.className = isProf ? "h-full bg-red-600 transition-all duration-300" : "h-full bg-emerald-600 transition-all duration-300";
+
+      document.getElementById('latency-val').innerText = `${data.latency_ms}ms`;
+      let methodLabel = 'Stage 2: Zero-Shot NLI';
+      if (data.method === 'hindi_logistic_head' || data.method === 'hindi_hybrid_head') {
+        methodLabel = 'Stage 1: Hindi Logistic Head';
+      } else if (data.method === 'logistic_head') {
+        methodLabel = 'Stage 1: Logistic Regression';
+      }
+      document.getElementById('method-val').innerText = methodLabel;
+
+      // Censored
+      document.getElementById('censored-box').innerText = data.censored || data.text;
+
+      // Category breakdown progress bars
+      const pProfane = data.percentage ?? ((data.probability || 0) * 100);
+      const pNonProfane = data.non_profane_percentage ?? (100 - pProfane);
+
+      document.getElementById('score-profane').innerText = `${pProfane.toFixed(1)}%`;
+      document.getElementById('bar-profane').style.width = `${Math.min(100, Math.max(0, pProfane)).toFixed(1)}%`;
+
+      document.getElementById('score-non-profane').innerText = `${pNonProfane.toFixed(1)}%`;
+      document.getElementById('bar-non-profane').style.width = `${Math.min(100, Math.max(0, pNonProfane)).toFixed(1)}%`;
+    }
+
+    function copyCensoredText() {
+      const text = document.getElementById('censored-box').innerText;
+      navigator.clipboard.writeText(text);
+      const label = document.getElementById('copy-btn-label');
+      label.innerText = 'Copied!';
+      setTimeout(() => { label.innerText = 'Copy'; }, 1500);
+    }
+
+    // BATCH TEST LOGIC
+    function loadBatchDefaults() {
+      document.getElementById('batch-input').value = [
+        "This apartment was wonderful, clean and spacious!",
+        "This place is absolute shit, the host is a complete asshole.",
+        "Cet appartement était vraiment formidable et très propre.",
+        "C'est de la merde totale cet endroit, fuyez!",
+        "El apartamento estuvo excelente, muy bien ubicado.",
+        "Vete a la mierda, anfitrión malparido y estafador.",
+        "Wunderschöne Wohnung in ruhiger Lage, gerne wieder.",
+        "Das ist so ein Scheißladen, unverschämter Vermieter.",
+        "कमरा बहुत साफ़ और सुंदर था, बहुत धन्यवाद।",
+        "Chutiya host tha, bilkul fraud aur harami insaan.",
+        "Charles Dickens wrote books about London.",
+        "We went swimming near Assateague island."
+      ].join('\n');
+    }
+
+    async function runBatchAnalysis() {
+      const rawText = document.getElementById('batch-input').value.trim();
+      if (!rawText) return;
+
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length === 0) return;
+
+      const threshold = parseFloat(document.getElementById('threshold-slider').value);
+      const btn = document.getElementById('batch-btn');
+      const spinner = document.getElementById('batch-spinner');
+
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texts: lines, threshold })
+        });
+
+        if (!res.ok) throw new Error('Batch analysis failed');
+        const data = await res.json();
+        lastBatchResults = data.results;
+
+        document.getElementById('batch-results-container').classList.remove('hidden');
+        document.getElementById('batch-total').innerText = data.total_analyzed;
+        document.getElementById('batch-profane').innerText = data.profane_count;
+        document.getElementById('batch-clean').innerText = data.clean_count;
+        document.getElementById('batch-time').innerText = `${data.total_latency_ms}ms`;
+
+        // Populate table
+        const tbody = document.getElementById('batch-table-body');
+        tbody.innerHTML = '';
+
+        data.results.forEach(row => {
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-slate-50 transition border-b border-slate-200";
+          
+          const isProf = row.is_profane || row.category === 'Profane';
+          const statusBadge = isProf
+            ? `<span class="px-2.5 py-1 font-bold text-[10px] bg-red-100 text-red-800 border border-red-300 uppercase tracking-wider">PROFANE</span>`
+            : `<span class="px-2.5 py-1 font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider">NON-PROFANE</span>`;
+
+          const pScore = row.percentage ?? ((row.probability || 0) * 100);
+          const npScore = row.non_profane_percentage ?? (100 - pScore);
+
+          tr.innerHTML = `
+            <td class="px-4 py-3 border-r border-slate-200">${statusBadge}</td>
+            <td class="px-4 py-3 font-bold text-red-700 font-mono border-r border-slate-200">${pScore.toFixed(1)}%</td>
+            <td class="px-4 py-3 font-bold text-emerald-700 font-mono border-r border-slate-200">${npScore.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-slate-800 max-w-xs truncate border-r border-slate-200" title="${row.text}">${row.text}</td>
+            <td class="px-4 py-3 text-slate-600 max-w-xs truncate" title="${row.censored}">${row.censored}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        alert('Batch error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    }
+
+    function exportBatchCSV() {
+      if (!lastBatchResults || lastBatchResults.length === 0) return;
+      let csv = "text,category,profane_score,non_profane_score,censored\n";
+      lastBatchResults.forEach(r => {
+        const cleanText = `"${r.text.replace(/"/g, '""')}"`;
+        const cleanCensored = `"${r.censored.replace(/"/g, '""')}"`;
+        const cat = (r.is_profane || r.category === 'Profane') ? 'Profane' : 'Non-Profane';
+        const pScore = r.percentage ?? ((r.probability || 0) * 100);
+        const npScore = r.non_profane_percentage ?? (100 - pScore);
+        csv += `${cleanText},${cat},${pScore.toFixed(1)}%,${npScore.toFixed(1)}%,${cleanCensored}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `profanity_batch_results_${Date.now()}.csv`;
+      a.click();
+    }
+
+    // Run on startup
+    window.addEventListener('DOMContentLoaded', loadInitialData);
+  </script>
+</body>
+</html>

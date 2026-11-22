@@ -1,0 +1,49 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Test and local environment artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+*.log
+
+# Editors and IDEs
+.vscode/
+.idea/
+
+# C extensions & OS files
+*.dylib
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+data/**/venv/
+
+# Large datasets and cached features
+data/processed/
+*.parquet
+*.csv
+*.npy
+*.npz
+*.tar.gz
+*.zip
+
+# Whitelist lightweight lexicon files needed for inference
+!data/raw/custom_profane_words.txt
+!data/raw/ldnoobw/
+!data/raw/ldnoobw/**
+!data/raw/**/main.py
